@@ -255,6 +255,7 @@ footer{max-width:1080px}
 </header>
 <main id="view"></main>
 <footer>
+<p id="priv" class="small" style="margin:0 0 6px"></p>
 <p>Soalan berpandukan Standard Pembelajaran KSSR Pendidikan Islam. Jawapan murid tidak disimpan oleh laman ini. Guru dan ibu bapa boleh semak kandungan dengan RPT sekolah. <button class="linkbtn" id="guruBtn" type="button" style="color:var(--muted)">Panel guru</button></p>
 </footer>
 <div id="overlay" class="overlay" hidden></div>
@@ -1158,7 +1159,7 @@ function copyDialog(text,title){
 }
 async function saveFile(name,html,plain){
   const d=CAP.downloads||(CAP.downloads=await cap('downloads'));
-  if(!d){copyDialog(plain,'Salin jawapan');return 'copy'}
+  if(!d){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return 'ok'}catch(e){copyDialog(plain,'Salin jawapan');return 'copy'}}
   try{try{await d.save({filename:name,data:new Blob([html],{type:'text/html'})})}catch(e1){if(e1&&e1.code==='declined')throw e1;await d.save({filename:name,data:html})}return 'ok'}
   catch(e){return e&&e.code==='declined'?'declined':(copyDialog(plain,'Salin jawapan'),'copy')}
 }
@@ -1180,6 +1181,12 @@ function buildReport(run){
   let t='LATIHAN PENDIDIKAN ISLAM TAHUN '+run.def.year+'\nNama: '+u.nama+'\nSekolah: '+u.sekolah+'\nMarkah: '+run.correct+'/'+run.qs.length+'\n\n';
   run.qs.forEach((q,i)=>{const r=q.rec||{};t+=(i+1)+'. '+stripH(q.t==='picmatch'?'Padankan gambar dengan nama':(q.t==='match'?'Padankan pasangan':q.st))+'\n   Jawapan saya: '+stripH(r.user||'(tidak dijawab)')+' ['+(r.ok?'Betul':'Salah')+']\n'+(r.ok?'':'   Jawapan betul: '+stripH(r.correct||'')+'\n   Penerangan: '+stripH(q.expl||'')+'\n')});
   return {html:h,text:t};
+}
+function printPdf(run){
+  const r=buildReport(run);const f=document.createElement('iframe');
+  f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.onload=()=>setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){copyDialog(r.text,'Salin jawapan')}setTimeout(()=>f.remove(),60000)},700);
+  document.body.appendChild(f);f.srcdoc=r.html;
 }
 const fname=run=>'latihan-'+((S.user&&S.user.nama)||'murid').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)+'-tahun'+run.def.year+'.html';
 
@@ -1288,12 +1295,13 @@ function startRun(host,def,back){
     const stars=pc>=90?3:pc>=70?2:pc>=50?1:0;
     const msg=pc>=90?'Cemerlang! Kamu sangat bagus.':pc>=70?'Bagus! Sedikit lagi untuk cemerlang.':pc>=50?'Baik. Teruskan berlatih.':'Jangan putus asa. Baca penerangan dan cuba lagi.';
     host.innerHTML='<div class="card" style="text-align:center"><h2>'+(quiz?'Keputusan Kuiz':'Keputusan Latihan')+'</h2><div class="score">'+run.correct+' / '+tot+'</div><div class="stars" aria-label="'+stars+' bintang">'+'&#9733;'.repeat(stars)+'<span style="opacity:.25">'+'&#9733;'.repeat(3-stars)+'</span></div><p>'+msg+'</p>'+(quiz?'<p><b>'+run.points+'</b> mata &middot; jawapan berturut-turut terbaik: '+run.best+'</p>':'')+
-      '<div class="row" style="justify-content:center"><button class="btn" type="button" id="rSame">Ulang soalan sama</button><button class="btn" type="button" id="rNew">Set soalan baharu</button><button class="btn alt" type="button" id="rBack">Tukar pilihan</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn gold" type="button" id="rDl">Muat turun soalan dan jawapan saya</button></div><p class="small muted" id="rMsg"></p></div>'+
+      '<div class="row" style="justify-content:center"><button class="btn" type="button" id="rSame">Ulang soalan sama</button><button class="btn" type="button" id="rNew">Set soalan baharu</button><button class="btn alt" type="button" id="rBack">Tukar pilihan</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn gold" type="button" id="rPdf">Muat turun PDF soalan dan jawapan</button><button class="btn alt" type="button" id="rDl">Muat turun fail HTML</button></div><p class="small muted" id="rMsg"></p></div>'+
       '<div class="card"><h3>Semakan jawapan</h3>'+qs.map((q,i)=>{const r=q.rec;return '<div class="rev '+(r.ok?'ok':'no')+'"><div class="st">'+(i+1)+'. '+(r.ok?'Betul':'Salah')+' &middot; '+(TYPE_LABEL[q.t]||'')+'</div><div>'+(q.art?'<span class="pic">'+artSvg(q.art,'Ilustrasi',70)+'</span> ':'')+(q.t==='match'||q.t==='picmatch'?'':q.st)+'</div><div class="small">Jawapan saya: '+(r.user||'<i>tidak dijawab</i>')+'</div>'+(r.ok?'':'<div class="small">Jawapan betul: '+r.correct+'</div><details><summary class="small" style="cursor:pointer;color:var(--teal);font-weight:700">Lihat penerangan</summary><div class="expl">'+q.expl+'</div></details>')+'</div>'}).join('')+'</div>';
     $('#rSame',host).onclick=()=>{resetRun();show()};
     $('#rNew',host).onclick=()=>startRun(host,def,back);
     $('#rBack',host).onclick=back;
-    $('#rDl',host).onclick=async()=>{const r=buildReport(run);const res=await saveFile(fname(run),r.html,r.text);$('#rMsg',host).textContent=res==='ok'?'Fail dimuat turun. Buka dan tekan Cetak jika mahu.':res==='declined'?'Muat turun dibatalkan.':'Salin teks dibuka.'};
+    $('#rPdf',host).onclick=()=>{printPdf(run);$('#rMsg',host).textContent='Tetingkap cetak dibuka. Pilih "Simpan sebagai PDF" (Save as PDF) sebagai pencetak, kemudian simpan.'};
+    $('#rDl',host).onclick=async()=>{const r=buildReport(run);const res=await saveFile(fname(run),r.html,r.text);$('#rMsg',host).textContent=res==='ok'?'Fail dimuat turun. Buka fail itu dan tekan Cetak untuk simpan sebagai PDF.':res==='declined'?'Muat turun dibatalkan.':'Salin teks dibuka.'};
     window.scrollTo({top:0});
   }
   /* pengendali jawapan */
@@ -1622,7 +1630,7 @@ function gate(prefill){
   const p=prefill||{};
   o.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gt"><h2 id="gt">Selamat datang</h2><p class="muted small" style="margin:0 0 10px">Masukkan nama dan sekolah kamu sebelum mula. Ibu bapa digalakkan menemani.</p>'+
   '<div class="fld"><label for="gn">Nama murid</label><input id="gn" maxlength="60" autocomplete="off" value="'+esc(p.nama||'')+'"></div><div class="fld" style="margin-top:8px"><label for="gs">Nama sekolah</label><input id="gs" maxlength="80" autocomplete="off" placeholder="cth. SK Taman Harmoni" value="'+esc(p.sekolah||'')+'"></div><div class="fld" style="margin-top:8px"><label for="gy">Tahun</label><select id="gy">'+YEARS.map(y=>'<option value="'+y+'"'+(y===(p.tahun||S.year)?' selected':'')+'>Tahun '+y+'</option>').join('')+'</select></div>'+
-  '<label class="row" style="margin-top:12px;align-items:flex-start;flex-wrap:nowrap;font-size:14px"><input type="checkbox" id="gc"><span>Ibu bapa atau penjaga tahu dan bersetuju nama dan nama sekolah ini dihantar kepada guru pengendali laman. Jawapan latihan tidak disimpan.</span></label><p class="err" id="ge" role="alert"></p><div class="row"><button class="btn" id="gok" type="button">Mula belajar</button></div></div>';
+  '<label class="row" style="margin-top:12px;align-items:flex-start;flex-wrap:nowrap;font-size:14px"><input type="checkbox" id="gc"><span>'+(hasClaude()?'Ibu bapa atau penjaga tahu dan bersetuju nama dan nama sekolah ini dihantar kepada guru pengendali laman. Jawapan latihan tidak disimpan.':'Ibu bapa atau penjaga faham bahawa nama dan sekolah ini hanya digunakan pada lembaran muat turun dan disimpan dalam peranti ini sahaja. Tiada maklumat dihantar kepada sesiapa. Jawapan latihan tidak disimpan.')+'</span></label><p class="err" id="ge" role="alert"></p><div class="row"><button class="btn" id="gok" type="button">Mula belajar</button></div></div>';
   $('#gn').focus();
   $('#gok').onclick=async()=>{
     const nama=$('#gn').value.trim(),sk=$('#gs').value.trim(),th=+$('#gy').value;
@@ -1676,6 +1684,7 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#guru'){$$('#tabs 
 })();
 
 /* ===== Mula ===== */
+try{$('#priv').innerHTML=hasClaude()?'<b>Penafian privasi.</b> Jawapan latihan tidak disimpan. Nama, sekolah dan tahun murid dikumpul untuk kegunaan panitia Pendidikan Islam sekolah sahaja.':'<b>Penafian privasi.</b> Laman ini tidak menyimpan maklumat murid di mana-mana pelayan. Jawapan latihan tidak disimpan. Nama dan sekolah hanya disimpan dalam pelayar peranti sendiri untuk lembaran muat turun.'}catch(e){}
 const saved=loadSaved();
 S.user=null;
 if(location.hash==='#guru'){S.user={nama:'Guru',sekolah:''};header();viewGuru()}
