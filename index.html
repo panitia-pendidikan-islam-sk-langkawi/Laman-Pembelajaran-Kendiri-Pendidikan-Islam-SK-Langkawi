@@ -261,6 +261,7 @@ footer{max-width:1080px}
 <button role="tab" data-t="latihan" aria-selected="true" type="button">✏️ Latihan</button>
 <button role="tab" data-t="kuiz" aria-selected="false" type="button">🏆 Kuiz</button>
 <button role="tab" data-t="game" aria-selected="false" type="button">🎮 Permainan</button>
+<button role="tab" data-t="analisis" aria-selected="false" type="button">📊 Analisis</button>
 <button role="tab" data-t="exam" aria-selected="false" type="button">📝 UPSA / UASA</button>
 <button role="tab" data-t="hadis" aria-selected="false" type="button">📖 40 Hadis</button>
 <button role="tab" data-t="murobbi" aria-selected="false" type="button">🤖 Murobbi</button>
@@ -270,7 +271,7 @@ footer{max-width:1080px}
 <main id="view"></main>
 <footer>
 <p id="priv" class="small" style="margin:0 0 6px"></p>
-<p>Soalan berpandukan Standard Pembelajaran KSSR Pendidikan Islam. Jawapan murid tidak disimpan oleh laman ini. Guru dan ibu bapa boleh semak kandungan dengan RPT sekolah. <button class="linkbtn" id="guruBtn" type="button" style="color:var(--muted)">Panel guru</button></p>
+<p>Soalan berpandukan Standard Pembelajaran KSSR Pendidikan Islam. Jawapan murid tidak disimpan oleh laman ini; hanya statistik ringkas untuk Analisis disimpan dalam peranti murid. Guru dan ibu bapa boleh semak kandungan dengan RPT sekolah. <button class="linkbtn" id="guruBtn" type="button" style="color:var(--muted)">Panel guru</button></p>
 </footer>
 <div id="overlay" class="overlay" hidden></div>
 <script>
@@ -1291,26 +1292,45 @@ function picker(host,o){
 }
 
 /* ===== Pelari soalan (latihan dan kuiz) ===== */
+/* ===== Simpan sesi jawab (sambung semula) ===== */
+const PZ_KEY='pipause';
+function pzAll(){try{return JSON.parse(localStorage.getItem(PZ_KEY)||'{}')||{}}catch(e){return{}}}
+function pzGet(k){return pzAll()[k]||null}
+function pzSet(k,v){try{const o=pzAll();o[k]=v;localStorage.setItem(PZ_KEY,JSON.stringify(o))}catch(e){}}
+function pzClear(k){try{const o=pzAll();delete o[k];localStorage.setItem(PZ_KEY,JSON.stringify(o))}catch(e){}}
+function resumeBanner(v,mode,backFn){
+  const sv=pzGet(mode);if(!sv||!sv.qs||!sv.qs.length)return;
+  const done=sv.qs.filter(q=>q.rec).length;
+  v.insertAdjacentHTML('afterbegin','<div class="card" id="rsm" style="border:2px solid #f0b400"><h3 style="margin:0 0 4px">&#9208; Sesi belum selesai</h3><p class="small muted" style="margin:0 0 10px">'+(mode==='kuiz'?'Kuiz':'Latihan')+' Tahun '+sv.def.year+': '+done+' / '+sv.qs.length+' soalan telah dijawab. Kamu boleh sambung dari tempat berhenti.</p><div class="row"><button class="btn gold" id="rsmGo" type="button">&#9654; Sambung</button><button class="btn alt" id="rsmDel" type="button">Padam sesi ini</button></div></div>');
+  $('#rsmGo').onclick=()=>{const g=$('.grid2',v);if(g)g.hidden=true;$('#rsm').hidden=true;const h=$('#runhost');h.hidden=false;startRun(h,sv.def,backFn,sv)};
+  $('#rsmDel').onclick=()=>{if(confirm('Padam sesi yang belum selesai ini?')){pzClear(mode);$('#rsm').remove()}};
+}
 let runnerCleanup=null;
 function stopAll(){if(runnerCleanup){try{runnerCleanup()}catch(e){}runnerCleanup=null}}
 
-function startRun(host,def,back){
+function startRun(host,def,back,resume){
   stopAll();
-  const qs=genSet(def.units,def.n,def.mode==='kuiz');
+  const qs=resume?resume.qs:genSet(def.units,def.n,def.mode==='kuiz');
   const run={def:def,qs:qs,i:0,correct:0,points:0,streak:0,best:0};
+  if(resume&&resume.run)Object.assign(run,{i:resume.run.i,correct:resume.run.correct,points:resume.run.points,streak:resume.run.streak,best:resume.run.best});
+  if(resume&&qs[run.i]&&qs[run.i].rec){if(run.i<qs.length-1)run.i++;else run.i=qs.length}
+  const pzKey=def.mode==='kuiz'?'kuiz':'latihan';
+  let finished=false;
+  const persist=()=>{if(!finished&&qs.length)pzSet(pzKey,{def:def,qs:qs,run:{i:run.i,correct:run.correct,points:run.points,streak:run.streak,best:run.best}})};
   if(!qs.length){host.innerHTML='<div class="card"><p>Tiada soalan dapat dijana bagi pilihan ini.</p><button class="btn" id="bk" type="button">Kembali</button></div>';$('#bk',host).onclick=back;return}
   let timer=null,tleft=0,tmax=20,answered=false;
   runnerCleanup=()=>{clearInterval(timer)};
   const note=qs.length<def.n?'<div class="note">Bank soalan bagi pilihan ini hanya cukup untuk '+qs.length+' soalan. Pilih lebih banyak tajuk untuk set yang lebih panjang.</div>':'';
-  function resetRun(){run.i=0;run.correct=0;run.points=0;run.streak=0;run.best=0;qs.forEach(q=>{q.rec=null;if(q.o)q.o=shuf(q.o);if(q.vals)q.vals=shuf(q.vals);if(q.names)q.names=shuf(q.names)})}
+  function resetRun(){finished=false;run.i=0;run.correct=0;run.points=0;run.streak=0;run.best=0;qs.forEach(q=>{q.rec=null;if(q.o)q.o=shuf(q.o);if(q.vals)q.vals=shuf(q.vals);if(q.names)q.names=shuf(q.names)})}
   function finishQ(q,rec){
-    q.rec=rec;answered=true;clearInterval(timer);
+    q.rec=rec;answered=true;clearInterval(timer);anRec(q,rec);persist();
     if(rec.ok&&rec.first){run.correct++;run.streak++;run.best=Math.max(run.best,run.streak);if(def.mode==='kuiz')run.points+=100+Math.round(tleft*5)}
     else if(!rec.ok)run.streak=0;
   }
   function show(){
     answered=false;
-    const q=qs[run.i];clearInterval(timer);
+    if(run.i>=qs.length){results();return}
+    const q=qs[run.i];clearInterval(timer);persist();
     const pct=Math.round(run.i/qs.length*100);
     let body='';
     if(q.art)body+='<div class="pic">'+artSvg(q.art,'Ilustrasi soalan',190)+'</div>';
@@ -1321,8 +1341,10 @@ function startRun(host,def,back){
     else if(q.t==='picmatch')body+='<div class="qstem">Padankan setiap gambar dengan namanya.</div><div class="pm">'+q.items.map((p,i)=>'<div class="c mrow" data-r="'+i+'" style="display:block"><div class="pic">'+artSvg(p.art,'Gambar '+(i+1),100)+'</div><select aria-label="Nama gambar '+(i+1)+'" style="width:100%;margin-top:6px"><option value="">Pilih nama</option>'+q.names.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select></div>').join('')+'</div><div style="margin-top:10px"><button class="btn" type="button" id="chk">Semak jawapan</button></div>';
     else if(q.t==='kbat')body+='<div class="qstem">'+q.st+'</div><textarea class="ans" id="kt" placeholder="Tulis jawapan kamu di sini"></textarea><div style="margin-top:10px"><button class="btn" type="button" id="kshow">Lihat jawapan contoh</button></div>';
     const quiz=def.mode==='kuiz';
-    host.innerHTML='<div class="card"><div class="row" style="justify-content:space-between"><b>'+(quiz?'Kuiz Tahun ':'Latihan Tahun ')+def.year+'</b><span class="small muted">'+(quiz?'Mata: <b>'+run.points+'</b> &middot; ':'')+'Betul: '+run.correct+'</span></div><div class="prog" style="margin-top:8px"><i style="width:'+pct+'%"></i></div>'+(quiz?'<div class="timer"><i id="tbar"></i></div>':'')+
+    host.innerHTML='<div class="card"><div class="row" style="justify-content:space-between"><b>'+(quiz?'Kuiz Tahun ':'Latihan Tahun ')+def.year+'</b><span class="small muted">'+(quiz?'Mata: <b>'+run.points+'</b> &middot; ':'')+'Betul: '+run.correct+'</span></div><div class="row" style="margin-top:6px;gap:8px"><button class="btn alt sm" id="pzPause" type="button">&#9208; Jeda</button><button class="btn alt sm" id="pzDone" type="button">&#10004; Selesai</button></div><div class="prog" style="margin-top:8px"><i style="width:'+pct+'%"></i></div>'+(quiz?'<div class="timer"><i id="tbar"></i></div>':'')+
       '<div class="qmeta"><span>Soalan '+(run.i+1)+' / '+qs.length+'</span><span class="tag">'+(TYPE_LABEL[q.t]||'')+(q.art?' bergambar':'')+'</span><span>'+unitLabel(q.sp)+'</span></div>'+body+'<div id="fb"></div></div>'+(run.i===0?note:'');
+    $('#pzPause',host).onclick=e=>{e.stopPropagation();clearInterval(timer);clearTimeout(host._at);persist();back()};
+    $('#pzDone',host).onclick=e=>{e.stopPropagation();if(confirm('Selesaikan sesi ini sekarang? Soalan yang belum dijawab dikira salah.'))results()};
     if(quiz){tmax=q.t==='tf'?15:22;tleft=tmax;const bar=$('#tbar',host);const t0=Date.now();
       timer=setInterval(()=>{tleft=Math.max(0,tmax-(Date.now()-t0)/1000);if(bar)bar.style.width=(tleft/tmax*100)+'%';if(tleft<=0){clearInterval(timer);if(!answered){const ok=correctText(q);finishQ(q,{ok:false,first:true,user:'',correct:ok,skipped:true});showFb(q,false,true)}}},100)}
   }
@@ -1357,6 +1379,7 @@ function startRun(host,def,back){
   }
   function next(){clearTimeout(host._at);if(run.i<qs.length-1){run.i++;show()}else results()}
   function results(){
+    finished=true;pzClear(pzKey);
     clearInterval(timer);clearTimeout(host._at);
     qs.forEach(q=>{if(!q.rec)q.rec={ok:false,first:true,user:'',correct:correctText(q),skipped:true}});
     const tot=qs.length,pc=Math.round(run.correct/tot*100);
@@ -1425,6 +1448,7 @@ function viewLatihan(){
   $('#go').onclick=()=>{const d=pk.get();if(!d.units.length){$('#er').textContent='Pilih sekurang-kurangnya satu tajuk.';return}
     $('#er').textContent='';$('.grid2',v).hidden=true;const h=$('#runhost');h.hidden=false;
     startRun(h,{mode:'latihan',year:d.year,units:d.units,n:d.n},viewLatihan)}
+  resumeBanner(v,'latihan',viewLatihan);
 }
 /* ===== Paparan: Kuiz ===== */
 function viewKuiz(){
@@ -1434,6 +1458,7 @@ function viewKuiz(){
   $('#go').onclick=()=>{const d=pk.get();if(!d.units.length){$('#er').textContent='Tiada tajuk dipilih.';return}
     $('.grid2',v).hidden=true;const h=$('#runhost');h.hidden=false;
     startRun(h,{mode:'kuiz',year:d.year,units:d.units,n:10},viewKuiz)}
+  resumeBanner(v,'kuiz',viewKuiz);
 }
 
 /* ===== Paparan: Permainan ===== */
@@ -2001,17 +2026,26 @@ function viewExam(){
     $('#xy').onclick=e=>{const b=e.target.closest('button');if(b){XS.year=+b.dataset.y;S.year=XS.year;draw()}};
     $('#xs').onclick=e=>{const b=e.target.closest('button');if(b){XS.set=+b.dataset.s;draw()}};
     $('#xgo').onclick=()=>paper(genExam(XS.year,XS.kind,XS.set));
+    const sv=pzGet('exam');if(sv){v.insertAdjacentHTML('afterbegin','<div class="card" id="rsm" style="border:2px solid #f0b400"><h3 style="margin:0 0 4px">&#9208; Kertas belum selesai</h3><p class="small muted" style="margin:0 0 10px">'+sv.kind+' Tahun '+sv.year+' Set '+sv.set+': '+(sv.n||0)+' soalan telah dijawab. Kamu boleh sambung dari tempat berhenti.</p><div class="row"><button class="btn gold" id="rsmGo" type="button">&#9654; Sambung</button><button class="btn alt" id="rsmDel" type="button">Padam sesi ini</button></div></div>');
+      $('#rsmGo').onclick=()=>{XS.kind=sv.kind;XS.year=sv.year;XS.set=sv.set;paper(genExam(sv.year,sv.kind,sv.set),sv.A)};
+      $('#rsmDel').onclick=()=>{if(confirm('Padam kertas yang belum selesai ini?')){pzClear('exam');$('#rsm').remove()}}}
   };
-  const paper=ex=>{
-    const A={};let submitted=false;
-    v.innerHTML='<div class="card" id="xp"><div class="row" style="justify-content:space-between"><h2 style="margin:0">'+exTitle(ex)+'</h2><button class="btn alt sm" id="xback" type="button">Pilih set lain</button></div><p class="muted small">'+EXAM_NAME[ex.kind]+' &middot; 50 soalan &middot; 50 markah &middot; masa dicadangkan 1 jam</p>'+
+  const paper=(ex,A0)=>{
+    const A=A0||{};let submitted=false;
+    const exSave=()=>{if(!submitted){const n=Object.keys(A).filter(k=>A[k]&&A[k].v!==''&&A[k].v!=null).length;pzSet('exam',{year:ex.year,kind:ex.kind,set:ex.set,A:A,n:n})}};
+    v.innerHTML='<div class="card" id="xp"><div class="row" style="justify-content:space-between"><h2 style="margin:0">'+exTitle(ex)+'</h2><button class="btn alt sm" id="xback" type="button">&#9208; Jeda / pilih set lain</button></div><p class="muted small">'+EXAM_NAME[ex.kind]+' &middot; 50 soalan &middot; 50 markah &middot; masa dicadangkan 1 jam</p>'+
     '<div class="row"><button class="btn alt sm" id="xjsu" type="button">Lihat JSU</button><button class="btn alt sm" id="xpq" type="button">PDF kertas soalan</button><button class="btn alt sm" id="xpk" type="button">PDF skema jawapan dan JSU</button></div><div id="xjbox" hidden style="margin-top:10px;overflow-x:auto"></div>'+
     '<div id="xsum"></div><div id="xbody">'+paperBody(ex,'live')+'</div><div class="row" style="margin-top:16px" id="xact"><button class="btn gold" id="xsub" type="button">Hantar dan semak jawapan</button></div></div>';
     const body=$('#xbody');
     body.addEventListener('change',e=>{if(submitted)return;const t=e.target;
       if(t.type==='radio'){const n=+t.name.slice(1);A[n]={v:t.value}}
-      else if(t.tagName==='SELECT'){A[+t.dataset.q]={v:t.value}}});
-    body.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&!submitted)A[+t.dataset.q]={v:t.value,self:false}});
+      else if(t.tagName==='SELECT'){A[+t.dataset.q]={v:t.value}}
+      exSave()});
+    body.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&!submitted){A[+t.dataset.q]={v:t.value,self:false};exSave()}});
+    if(A0){Object.keys(A0).forEach(k=>{const a=A0[k];if(!a||a.v==null)return;
+      $$('input[type=radio][name="q'+k+'"]',body).forEach(r=>{if(r.value===String(a.v))r.checked=true});
+      const se=body.querySelector('select[data-q="'+k+'"]');if(se)se.value=a.v;
+      const ta=body.querySelector('textarea[data-q="'+k+'"]');if(ta)ta.value=a.v})}
     $('#xback').onclick=draw;
     $('#xjsu').onclick=()=>{const b=$('#xjbox');b.hidden=!b.hidden;if(!b.innerHTML)b.innerHTML=jsuHtml(ex);$('#xjsu').textContent=b.hidden?'Lihat JSU':'Sembunyi JSU'};
     $('#xpq').onclick=()=>printDoc(paperDoc(ex,'soalan'));
@@ -2039,7 +2073,7 @@ function viewExam(){
         el.appendChild(d)});
     }
     $('#xsub').onclick=()=>{
-      submitted=true;
+      submitted=true;pzClear('exam');
       ex.qs.forEach(q=>{const a=A[q.no];if(q.t==='str'&&a&&q.short&&a.v&&norm(a.v).indexOf(norm(q.raw))>=0)a.self=true});
       $$('input,select,textarea',body).forEach(x=>{if(!x.classList.contains('sm'))x.disabled=true});
       summary();review();anaEx();
@@ -2129,10 +2163,40 @@ function viewHadis(){
 }
 
 /* ===== Penghala tab ===== */
+/* ===== Analisis ===== */
+const AN_KEY='anpi';
+function anLoad(){try{return JSON.parse(localStorage.getItem(AN_KEY)||'{}')||{}}catch(e){return{}}}
+function anRec(q,rec){try{if(!q||!q.sp||!UN[q.sp]||q.t==='kbat'||!rec||rec.first===false)return;
+  const o=anLoad(),r=o[q.sp]||(o[q.sp]=[0,0]);r[1]++;if(rec.ok)r[0]++;localStorage.setItem(AN_KEY,JSON.stringify(o))}catch(e){}}
+function viewAnalisis(yr){
+  stopAll();const v=$('#view');yr=yr||S.year||1;
+  const st=anLoad(),us=DATA.filter(u=>u.y===yr);
+  const row=u=>{const r=st[u.id]||[0,0];return {u:u,c:r[0],n:r[1],p:r[1]?Math.round(r[0]/r[1]*100):-1}};
+  const rows=us.map(row),tried=rows.filter(r=>r.n>0);
+  const tn=tried.reduce((a,r)=>a+r.n,0),tc=tried.reduce((a,r)=>a+r.c,0);
+  const strong=tried.filter(r=>r.n>=3&&r.p>=80).sort((a,b)=>b.p-a.p),weak=tried.filter(r=>r.n>=3&&r.p<60).sort((a,b)=>a.p-b.p);
+  const col=p=>p>=80?'#1a9d6c':p>=60?'#e0a100':'#d64545';
+  const li=(r,i)=>'<li style="margin:3px 0"><b>'+esc(r.u.t)+'</b> <span class="small muted">('+esc(r.u.b)+', '+r.p+'%)</span></li>';
+  let h='<div class="card"><h2>Analisis Saya 📊</h2><p class="muted small">Lihat topik yang kuat dan topik yang perlu diperkukuh. Data dikira daripada latihan dan kuiz yang kamu jawab pada peranti ini.</p><div class="chips" id="anY" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">'+[1,2,3,4,5,6].map(y=>'<button class="btn '+(y===yr?'':'alt')+'" type="button" data-y="'+y+'" style="padding:8px 14px;font-size:15px;min-height:0">Tahun '+y+'</button>').join('')+'</div></div>';
+  if(!tried.length){h+='<div class="card"><b>Belum ada data untuk Tahun '+yr+'.</b><p>Jawab latihan atau kuiz dahulu. Analisis akan muncul di sini.</p></div>'}
+  else{
+    const pc=Math.round(tc/tn*100);
+    h+='<div class="card"><h3 style="margin-top:0">Ringkasan Tahun '+yr+'</h3><div class="row" style="gap:18px;flex-wrap:wrap"><div><div style="font-size:30px;font-weight:800;color:'+col(pc)+'">'+pc+'%</div><div class="small muted">betul pada percubaan pertama</div></div><div><div style="font-size:30px;font-weight:800">'+tn+'</div><div class="small muted">soalan dijawab</div></div><div><div style="font-size:30px;font-weight:800">'+tried.length+' / '+us.length+'</div><div class="small muted">tajuk dicuba</div></div></div></div>';
+    h+='<div class="card"><h3 style="margin-top:0">💪 Topik kuat</h3>'+(strong.length?'<ul style="margin:6px 0 0 18px;padding:0">'+strong.map(li).join('')+'</ul>':'<p class="small muted">Belum ada. Jawab sekurang-kurangnya 3 soalan bagi satu tajuk dan capai 80% ke atas.</p>')+'</div>';
+    h+='<div class="card"><h3 style="margin-top:0">🌱 Perlu diperkukuh</h3>'+(weak.length?'<ul style="margin:6px 0 0 18px;padding:0">'+weak.map(li).join('')+'</ul><div class="row" style="margin-top:12px"><button class="btn gold" id="anGo" type="button">🎯 Perkukuh topik lemah</button></div>':'<p class="small muted">Tiada topik lemah buat masa ini. Teruskan berlatih!</p>')+'</div>';
+    h+='<div class="card"><h3 style="margin-top:0">Semua tajuk Tahun '+yr+'</h3>'+rows.map(r=>'<div style="margin:9px 0"><div class="row" style="justify-content:space-between;gap:8px"><span class="small"><b>'+esc(r.u.t)+'</b> <span class="muted">· '+esc(r.u.b)+'</span></span><span class="small" style="white-space:nowrap">'+(r.n?r.c+'/'+r.n+' ('+r.p+'%)':'belum cuba')+'</span></div><div class="prog" style="margin-top:4px"><i style="width:'+(r.n?r.p:0)+'%;background:'+(r.n?col(r.p):'transparent')+'"></i></div></div>').join('')+'</div>';
+  }
+  h+='<div class="card"><p class="small muted" style="margin:0 0 8px">Hanya bilangan betul dan salah bagi setiap tajuk disimpan, dalam peranti ini sahaja. Jawapan murid tidak disimpan dan tiada maklumat dihantar kepada sesiapa.</p><button class="linkbtn" id="anReset" type="button">Padam semua data analisis</button></div><div id="runhost" hidden></div>';
+  v.innerHTML=h;
+  $('#anY').onclick=e=>{const b=e.target.closest('button');if(b)viewAnalisis(+b.dataset.y)};
+  const go=$('#anGo');if(go)go.onclick=()=>{const units=weak.slice(0,5).map(r=>r.u.id);
+    $$('.card',v).forEach(c=>c.hidden=true);const hh=$('#runhost');hh.hidden=false;startRun(hh,{mode:'latihan',year:yr,units:units,n:10},()=>viewAnalisis(yr))};
+  $('#anReset').onclick=()=>{if(confirm('Padam semua data analisis pada peranti ini?')){try{localStorage.removeItem(AN_KEY)}catch(e){}viewAnalisis(yr)}};
+}
 function setTab(t){
   S.tab=t;
   $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
-  ({latihan:viewLatihan,kuiz:viewKuiz,game:viewGame,murobbi:viewMurobbi,exam:viewExam,hadis:viewHadis})[t]();
+  ({latihan:viewLatihan,kuiz:viewKuiz,game:viewGame,analisis:viewAnalisis,murobbi:viewMurobbi,exam:viewExam,hadis:viewHadis})[t]();
   window.scrollTo({top:0});
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){if(location.hash==='#guru')location.hash='';setTab(b.dataset.t)}};
@@ -2199,7 +2263,7 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#guru'){$$('#tabs 
 })();
 
 /* ===== Mula ===== */
-try{$('#priv').innerHTML='<b>Penafian privasi.</b> Laman ini tidak meminta, mengumpul atau menyimpan maklumat murid. Jawapan latihan tidak disimpan. Hanya pilihan nama Murobbi disimpan dalam peranti sendiri.'}catch(e){}
+try{$('#priv').innerHTML='<b>Penafian privasi.</b> Laman ini tidak meminta, mengumpul atau menyimpan maklumat murid. Jawapan latihan tidak disimpan. Hanya pilihan nama Murobbi dan statistik ringkas bagi Analisis (bilangan betul setiap tajuk) disimpan dalam peranti sendiri.'}catch(e){}
 const saved=loadSaved();
 S.user=null;
 if(location.hash==='#guru'){S.user={nama:'Guru',sekolah:''};header();viewGuru()}
