@@ -1684,11 +1684,11 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#guru'){$$('#tabs 
 })();
 
 /* ===== Mula ===== */
-try{$('#priv').innerHTML=hasClaude()?'<b>Penafian privasi.</b> Jawapan latihan tidak disimpan. Nama, sekolah dan tahun murid dikumpul untuk kegunaan panitia Pendidikan Islam sekolah sahaja.':'<b>Penafian privasi.</b> Laman ini tidak menyimpan maklumat murid di mana-mana pelayan. Jawapan latihan tidak disimpan. Nama dan sekolah hanya disimpan dalam pelayar peranti sendiri untuk lembaran muat turun.'}catch(e){}
+try{$('#priv').innerHTML='<b>Penafian privasi.</b> Laman ini tidak meminta atau menyimpan nama, sekolah atau jawapan murid. Murid boleh terus belajar tanpa mendaftar.'}catch(e){}
 const saved=loadSaved();
 S.user=null;
 if(location.hash==='#guru'){S.user={nama:'Guru',sekolah:''};header();viewGuru()}
-else{setTab('latihan');gate(saved)}
+else{setTab('latihan')}
 })();
 
 try{const e=document.getElementById('s2');if(e)e.textContent=DATA.length}catch(x){}
