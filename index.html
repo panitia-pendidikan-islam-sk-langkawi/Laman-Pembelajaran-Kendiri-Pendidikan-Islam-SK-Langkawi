@@ -1194,13 +1194,14 @@ async function saveFile(name,html,plain){
   catch(e){return e&&e.code==='declined'?'declined':(copyDialog(plain,'Salin jawapan'),'copy')}
 }
 const stripH=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
+const BL=v=>v?esc(v):'<span style="display:inline-block;min-width:170px;border-bottom:1px solid #111">&nbsp;</span>';
 function buildReport(run){
   const u=S.user||{nama:'',sekolah:''};
   const css='body{font-family:Atkinson Hyperlegible,Arial,sans-serif;max-width:800px;margin:0 auto;padding:18px;color:#111;line-height:1.5}h1,h2{text-align:center;margin:2px 0}h1{font-size:20px}h2{font-size:15px;font-weight:400}.hd{border:1px solid #111;padding:8px 10px;margin:12px 0;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}.q{border:1px solid #bbb;border-radius:8px;padding:8px 12px;margin:10px 0;break-inside:avoid}.q.ok{border-left:6px solid #1b7f45}.q.no{border-left:6px solid #b3322a}.st{font-weight:700}.jw{font-family:Amiri,Noto Naskh Arabic,serif;font-size:1.5em;direction:rtl;unicode-bidi:isolate;display:inline-block}svg{width:90px;height:90px}.pic{border:1px solid #bbb;border-radius:8px;padding:3px;display:inline-block;line-height:0}.small{font-size:13px;color:#444}.bar{margin:10px 0}@media print{.bar{display:none}}';
   let h='<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Latihan Pendidikan Islam Tahun '+run.def.year+'</title><link href="https://fonts.googleapis.com/css2?family=Amiri&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet"><style>'+css+'</style></head><body>';
   h+='<div class="bar"><button onclick="window.print()">Cetak</button></div>';
   h+='<h1>LATIHAN PENDIDIKAN ISLAM TAHUN '+run.def.year+'</h1><h2>'+(run.def.mode==='kuiz'?'Kuiz':'Latihan cuti')+' &middot; '+new Date().toLocaleDateString('ms-MY')+'</h2>';
-  h+='<div class="hd"><span>Nama: <b>'+esc(u.nama)+'</b></span><span>Sekolah: <b>'+esc(u.sekolah)+'</b></span><span>Markah: <b>'+run.correct+' / '+run.qs.length+'</b></span></div>';
+  h+='<div class="hd"><span>Nama: <b>'+BL(u.nama)+'</b></span><span>Sekolah: <b>'+BL(u.sekolah)+'</b></span><span>Markah: <b>'+run.correct+' / '+run.qs.length+'</b></span></div>';
   run.qs.forEach((q,i)=>{const r=q.rec||{};
     h+='<div class="q '+(r.ok?'ok':'no')+'"><div class="st">'+(i+1)+'. '+(q.art?'<div class="pic">'+artSvg(q.art,'Ilustrasi',90)+'</div><br>':'')+(q.t==='picmatch'?'Padankan gambar dengan nama':(q.t==='match'?'Padankan pasangan yang betul':q.st))+'</div>';
     h+='<div>Jawapan saya: '+(r.user||'<i>tidak dijawab</i>')+' &nbsp; <b>'+(r.ok?'(Betul)':'(Salah)')+'</b></div>';
@@ -1688,7 +1689,7 @@ async function record(){
 }
 function header(){
   const w=$('#who');
-  if(S.user){w.hidden=false;w.textContent=S.user.nama+' · '+S.user.sekolah+(S.dbState==='ok'?' · dihantar kepada guru':S.dbState==='denied'||S.dbState==='off'?' · tidak dihantar':'');$('#chg').hidden=false}
+  if(S.user&&(S.user.nama||S.user.sekolah)){w.hidden=false;w.textContent=S.user.nama+' · '+S.user.sekolah+(S.dbState==='ok'?' · dihantar kepada guru':S.dbState==='denied'||S.dbState==='off'?' · tidak dihantar':'');$('#chg').hidden=false}
 }
 $('#chg').onclick=()=>gate(Object.assign({},S.user,{tahun:S.year}));
 
@@ -1884,7 +1885,7 @@ function paperDoc(ex,mode,answers,score){
   let h='<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><title>'+ex.kind+' Tahun '+ex.year+' Set '+ex.set+'</title><link href="https://fonts.googleapis.com/css2?family=Amiri&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet"><style>'+docCss()+'</style></head><body>';
   h+='<div class="bar"><button onclick="window.print()">Cetak</button></div>';
   h+='<h1>'+exTitle(ex)+'</h1><h2>'+EXAM_NAME[ex.kind]+' &middot; '+(mode==='skema'?'SKEMA JAWAPAN DAN JSU':'KERTAS SOALAN')+'</h2>';
-  if(mode==='soalan'||mode==='jawab')h+='<div class="hd"><span>Nama: <b>'+esc(u.nama)+'</b></span><span>Sekolah: <b>'+esc(u.sekolah)+'</b></span><span>Masa dicadangkan: <b>1 jam</b></span><span>Markah: <b>'+(mode==='jawab'?score+' / 50':'&nbsp;&nbsp;&nbsp;&nbsp;/ 50')+'</b></span></div>';
+  if(mode==='soalan'||mode==='jawab')h+='<div class="hd"><span>Nama: <b>'+BL(u.nama)+'</b></span><span>Sekolah: <b>'+BL(u.sekolah)+'</b></span><span>Masa dicadangkan: <b>1 jam</b></span><span>Markah: <b>'+(mode==='jawab'?score+' / 50':'&nbsp;&nbsp;&nbsp;&nbsp;/ 50')+'</b></span></div>';
   if(mode==='skema'){
     h+='<h3>Skema jawapan</h3>'+paperBody(ex,'skema')+'<div class="pg"></div><h3>Jadual Spesifikasi Ujian (JSU)</h3>'+jsuHtml(ex);
   }else if(mode==='jawab'){
@@ -2001,11 +2002,11 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#guru'){$$('#tabs 
 })();
 
 /* ===== Mula ===== */
-try{$('#priv').innerHTML=hasClaude()?'<b>Penafian privasi.</b> Jawapan latihan tidak disimpan. Nama, sekolah dan tahun murid dikumpul untuk kegunaan panitia Pendidikan Islam sekolah sahaja.':'<b>Penafian privasi.</b> Laman ini tidak menyimpan maklumat murid di mana-mana pelayan. Jawapan latihan tidak disimpan. Nama dan sekolah hanya disimpan dalam pelayar peranti sendiri untuk lembaran muat turun.'}catch(e){}
+try{$('#priv').innerHTML='<b>Penafian privasi.</b> Laman ini tidak meminta, mengumpul atau menyimpan maklumat murid. Jawapan latihan tidak disimpan. Hanya pilihan nama Murobbi disimpan dalam peranti sendiri.'}catch(e){}
 const saved=loadSaved();
 S.user=null;
 if(location.hash==='#guru'){S.user={nama:'Guru',sekolah:''};header();viewGuru()}
-else{setTab('latihan');gate(saved)}
+else{S.user={nama:'',sekolah:''};header();const gb=$('#guruBtn');if(gb)gb.hidden=true;setTab('latihan')}
 })();
 
 try{const e=document.getElementById('s2');if(e)e.textContent=DATA.length}catch(x){}
