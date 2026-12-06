@@ -230,6 +230,12 @@ input[type=checkbox]{accent-color:var(--p1)}
 footer{max-width:1080px}
 @media(max-width:560px){.stat{padding:5px 10px 5px 6px}.stat b{font-size:18px}.hdr .in{padding-top:16px}}
 @media (prefers-reduced-motion:reduce){.btn,.opt,.gcard,.chip{transition:none!important}.gcard:hover,.btn:hover,.opt:hover{transform:none!important}}
+
+.tabs{flex-wrap:wrap;overflow:visible;gap:6px 4px}
+.tabs button{flex:1 1 auto;padding:10px 12px;font-size:16px;border-radius:14px}
+.tabs button[aria-selected=true]{border-radius:14px}
+.yrsel{display:flex;align-items:center;gap:10px;margin:8px 0 10px;color:#fff;font-weight:700;flex-wrap:wrap}
+.yrsel select{flex:0 1 190px;min-width:130px;padding:9px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.55);background:#fff;color:#16253b;font:700 16px inherit;cursor:pointer}
 </style>
 <style>
 .xq{padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--surface)}
@@ -257,6 +263,7 @@ footer{max-width:1080px}
 <span class="pill" id="who" hidden></span>
 <button class="linkbtn" id="chg" hidden type="button">Tukar nama</button>
 </div>
+<div class="yrsel"><label for="gy">🎓 Tahun murid:</label><select id="gy" aria-label="Pilih tahun murid"><option value="1">Tahun 1</option><option value="2">Tahun 2</option><option value="3">Tahun 3</option><option value="4">Tahun 4</option><option value="5">Tahun 5</option><option value="6">Tahun 6</option></select></div>
 <div class="tabs" role="tablist" id="tabs">
 <button role="tab" data-t="latihan" aria-selected="true" type="button">✏️ Latihan</button>
 <button role="tab" data-t="kuiz" aria-selected="false" type="button">🏆 Kuiz</button>
@@ -2243,11 +2250,16 @@ function viewAnalisis(yr){
   $('#anReset').onclick=()=>{if(confirm('Padam semua data analisis pada peranti ini?')){try{localStorage.removeItem(AN_KEY)}catch(e){}viewAnalisis(yr)}};
 }
 function setTab(t){
-  S.tab=t;
+  S.tab=t;syncYr();
   $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
   ({latihan:viewLatihan,kuiz:viewKuiz,game:viewGame,analisis:viewAnalisis,murobbi:viewMurobbi,exam:viewExam,hadis:viewHadis,iqra:viewIqra})[t]();
   window.scrollTo({top:0});
 }
+const gy=$('#gy');
+function syncYr(){if(gy)gy.value=String(S.year||1)}
+if(gy){gy.onchange=()=>{S.year=+gy.value;XS.year=S.year;setTab(S.tab)};
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-y]'))setTimeout(syncYr,0)});}
+syncYr();
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){if(location.hash==='#guru')location.hash='';setTab(b.dataset.t)}};
 $('#guruBtn').onclick=()=>{location.hash='guru'};
 window.addEventListener('hashchange',()=>{if(location.hash==='#guru'){$$('#tabs button').forEach(b=>b.setAttribute('aria-selected','false'));viewGuru()}else setTab(S.tab)});
