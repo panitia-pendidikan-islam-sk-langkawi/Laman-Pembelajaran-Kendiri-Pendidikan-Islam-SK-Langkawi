@@ -1462,7 +1462,7 @@ function viewLatihan(){
 function viewKuiz(){
   stopAll();const v=$('#view');
   v.innerHTML='<div class="grid2"><div class="card"><h2>Kuiz pantas</h2><p class="muted small">10 soalan, masa terhad bagi setiap soalan. Jawab cepat untuk mata tambahan. Keputusan dan penerangan dipaparkan di hujung kuiz.</p><div id="pk"></div><div class="row" style="margin-top:14px"><button class="btn gold" id="go" type="button">Mula kuiz</button></div><p class="err" id="er" role="alert"></p></div><div class="card"><h3>Sistem mata</h3><ul class="small" style="padding-left:18px;margin:0"><li>Betul: 100 mata, ditambah 5 mata bagi setiap saat berbaki.</li><li>Pingat: 90% ke atas tiga bintang, 70% dua bintang, 50% satu bintang.</li><li>Kuiz boleh diulang tanpa had.</li></ul></div></div><div id="runhost" hidden></div>';
-  const pk=picker($('#pk'),{units:false,count:false});
+  const pk=picker($('#pk'),{units:false,count:false,noYear:true});
   $('#go').onclick=()=>{const d=pk.get();if(!d.units.length){$('#er').textContent='Tiada tajuk dipilih.';return}
     $('.grid2',v).hidden=true;const h=$('#runhost');h.hidden=false;
     startRun(h,{mode:'kuiz',year:d.year,units:d.units,n:10},viewKuiz)}
@@ -2021,17 +2021,17 @@ function ansText(q){
 }
 function viewExam(){
   stopAll();const v=$('#view');
+  XS.year=S.year||XS.year;
   const draw=()=>{
     const sc=examScope(XS.year,XS.kind);
     const names=us=>us.map(u=>esc(u.t)).join(', ');
     v.innerHTML='<div class="card"><h2>Kertas UPSA dan UASA</h2><p class="muted small">10 set bagi setiap tahun. Setiap set mempunyai 50 soalan: 15 objektif, 10 padanan, 10 isi tempat kosong, 5 betul atau salah dan 10 struktur, lengkap dengan skema jawapan dan JSU. Boleh dicuba berulang kali dan jawapan tidak disimpan.</p>'+
     '<h3>Peperiksaan</h3><div class="row" id="xk">'+['UPSA','UASA'].map(k=>'<button class="chip" type="button" data-k="'+k+'" aria-pressed="'+(XS.kind===k)+'">'+k+'</button>').join('')+'</div>'+
-    '<h3 style="margin-top:12px">Tahun</h3><div class="row" id="xy">'+YEARS.map(y=>'<button class="chip" type="button" data-y="'+y+'" aria-pressed="'+(XS.year===y)+'">Tahun '+y+'</button>').join('')+'</div>'+
+    '<p class="muted" style="margin:12px 0 0"><b>Tahun '+XS.year+'</b>. Tukar tahun melalui pilihan Tahun murid di atas.</p>'+
     '<h3 style="margin-top:12px">Set</h3><div class="row" id="xs">'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<button class="chip" type="button" data-s="'+n+'" aria-pressed="'+(XS.set===n)+'">Set '+n+'</button>').join('')+'</div>'+
     '<div class="note" style="margin-top:12px"><b>'+EXAM_NAME[XS.kind]+'</b><br>'+(XS.kind==='UPSA'?'Meliputi topik separuh pertama tahun ini ('+sc.main.length+' tajuk), iaitu topik yang sekurang-kurangnya separuh sudah diajar.':'Tertumpu pada topik separuh kedua ('+sc.main.length+' tajuk), dengan kira-kira 20% soalan daripada topik awal ('+sc.extra.length+' tajuk).')+'<details style="margin-top:6px"><summary>Senarai tajuk</summary><p class="small">'+names(sc.main)+(sc.extra.length?'<br><b>Topik awal:</b> '+names(sc.extra):'')+'</p></details></div>'+
     '<div class="row" style="margin-top:14px"><button class="btn" id="xgo" type="button">Buka kertas '+XS.kind+' Tahun '+XS.year+' Set '+XS.set+'</button></div></div>';
     $('#xk').onclick=e=>{const b=e.target.closest('button');if(b){XS.kind=b.dataset.k;draw()}};
-    $('#xy').onclick=e=>{const b=e.target.closest('button');if(b){XS.year=+b.dataset.y;S.year=XS.year;draw()}};
     $('#xs').onclick=e=>{const b=e.target.closest('button');if(b){XS.set=+b.dataset.s;draw()}};
     $('#xgo').onclick=()=>paper(genExam(XS.year,XS.kind,XS.set));
     const sv=pzGet('exam');if(sv){v.insertAdjacentHTML('afterbegin','<div class="card" id="rsm" style="border:2px solid #f0b400"><h3 style="margin:0 0 4px">&#9208; Kertas belum selesai</h3><p class="small muted" style="margin:0 0 10px">'+sv.kind+' Tahun '+sv.year+' Set '+sv.set+': '+(sv.n||0)+' soalan telah dijawab. Kamu boleh sambung dari tempat berhenti.</p><div class="row"><button class="btn gold" id="rsmGo" type="button">&#9654; Sambung</button><button class="btn alt" id="rsmDel" type="button">Padam sesi ini</button></div></div>');
