@@ -2180,7 +2180,7 @@ function anRec(q,rec){try{if(!q||!q.sp||!UN[q.sp]||q.t==='kbat'||!rec||rec.first
 const IQ_KEY='iqra_v1',IQ_URL='https://online.anyflip.com/hyuoe/ejyu/mobile/index.html#p=',IQ_N=222;
 /* SENARAI KELAS (guru): ganti dengan nama kelas sekolah mengikut enrolmen tahun semasa. Murid memilih kelas dan menaip nama sendiri.
    Contoh: const KELAS=["1 Amanah","1 Bestari","2 Amanah"];  Jika dikosongkan [], murid menaip kelas sendiri. */
-const KELAS=["Tahun 1","Tahun 2","Tahun 3","Tahun 4","Tahun 5","Tahun 6"];
+const KELAS=["1 Amanah", "1 Arif", "1 Aspirasi", "2 Amanah", "2 Arif", "2 Aspirasi", "3 Amanah", "3 Arif", "3 Aspirasi", "4 Aktif", "4 Amanah", "4 Arif", "4 Aspirasi", "5 Amanah", "5 Arif", "5 Aspirasi", "6 Aktif", "6 Amanah", "6 Arif", "6 Aspirasi"];
 function iqCalc(p){const r=(p&&p.r)||[];const e=(p&&p.q&&p.q.e)||{};const st=new Set();let kh=0;
   for(let i=1;i<=114;i++){const a=e[i]||[];a.forEach(x=>{if(x>=1&&x<=Q_N)st.add(x)});if(a.length&&a.length>=QS[i-1][3]-QS[i-1][2]+1)kh++}
   const q=p&&p.q;return{iq:r.length,iqLast:(p&&p.last)||0,qn:st.size,kh:kh,qLast:(q&&q.last&&q.last.s)?q.last:null,ts:Math.max((p&&p.ts)||0,(q&&q.ts)||0)}}
