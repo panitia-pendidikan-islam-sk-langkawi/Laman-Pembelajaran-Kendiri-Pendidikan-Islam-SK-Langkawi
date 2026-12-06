@@ -264,6 +264,7 @@ footer{max-width:1080px}
 <button role="tab" data-t="analisis" aria-selected="false" type="button">📊 Analisis</button>
 <button role="tab" data-t="exam" aria-selected="false" type="button">📝 UPSA / UASA</button>
 <button role="tab" data-t="hadis" aria-selected="false" type="button">📖 40 Hadis</button>
+<button role="tab" data-t="iqra" aria-selected="false" type="button">📗 Iqra’</button>
 <button role="tab" data-t="murobbi" aria-selected="false" type="button">🤖 Murobbi</button>
 </div>
 </div>
@@ -2168,6 +2169,11 @@ const AN_KEY='anpi';
 function anLoad(){try{return JSON.parse(localStorage.getItem(AN_KEY)||'{}')||{}}catch(e){return{}}}
 function anRec(q,rec){try{if(!q||!q.sp||!UN[q.sp]||q.t==='kbat'||!rec||rec.first===false)return;
   const o=anLoad(),r=o[q.sp]||(o[q.sp]=[0,0]);r[1]++;if(rec.ok)r[0]++;localStorage.setItem(AN_KEY,JSON.stringify(o))}catch(e){}}
+function viewIqra(){
+  stopAll();const v=$('#view');
+  const U='https://online.anyflip.com/hyuoe/ejyu/mobile/index.html#p=1';
+  v.innerHTML='<div class="card"><h2>📗 Buku Iqra\u2019 KPM Jilid 1 dan 2</h2><p class="muted small">Buku Iqra\u2019 KPM jilid 1 dan 2 dalam bentuk buku digital. Belajar membaca huruf hijaiyah sedikit demi sedikit, dan ulang bacaan bersama ibu bapa atau guru. Buku dibuka di tetingkap baharu dan memerlukan sambungan internet.</p><div class="row"><a class="btn gold" href="'+U+'" target="_blank" rel="noopener">📖 Buka Buku Iqra\u2019 KPM 1 &amp; 2</a></div><p class="muted small" style="margin-top:10px">Tip: baca sedikit setiap hari. Sedikit demi sedikit, lama-lama lancar.</p></div>';
+}
 function viewAnalisis(yr){
   stopAll();const v=$('#view');yr=yr||S.year||1;
   const st=anLoad(),us=DATA.filter(u=>u.y===yr);
@@ -2196,7 +2202,7 @@ function viewAnalisis(yr){
 function setTab(t){
   S.tab=t;
   $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
-  ({latihan:viewLatihan,kuiz:viewKuiz,game:viewGame,analisis:viewAnalisis,murobbi:viewMurobbi,exam:viewExam,hadis:viewHadis})[t]();
+  ({latihan:viewLatihan,kuiz:viewKuiz,game:viewGame,analisis:viewAnalisis,murobbi:viewMurobbi,exam:viewExam,hadis:viewHadis,iqra:viewIqra})[t]();
   window.scrollTo({top:0});
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){if(location.hash==='#guru')location.hash='';setTab(b.dataset.t)}};
