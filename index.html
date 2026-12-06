@@ -2169,10 +2169,53 @@ const AN_KEY='anpi';
 function anLoad(){try{return JSON.parse(localStorage.getItem(AN_KEY)||'{}')||{}}catch(e){return{}}}
 function anRec(q,rec){try{if(!q||!q.sp||!UN[q.sp]||q.t==='kbat'||!rec||rec.first===false)return;
   const o=anLoad(),r=o[q.sp]||(o[q.sp]=[0,0]);r[1]++;if(rec.ok)r[0]++;localStorage.setItem(AN_KEY,JSON.stringify(o))}catch(e){}}
+/* ===== Iqra' : penanda muka surat (disimpan dalam peranti) ===== */
+const IQ_KEY='iqra_v1',IQ_URL='https://online.anyflip.com/hyuoe/ejyu/mobile/index.html#p=',IQ_N=222;
+function iqLoad(){try{const o=JSON.parse(localStorage.getItem(IQ_KEY)||'{}')||{};if(!o.pupils)o.pupils={};return o}catch(e){return{pupils:{}}}}
+function iqSave(o){try{localStorage.setItem(IQ_KEY,JSON.stringify(o))}catch(e){}}
 function viewIqra(){
   stopAll();const v=$('#view');
-  const U='https://online.anyflip.com/hyuoe/ejyu/mobile/index.html#p=1';
-  v.innerHTML='<div class="card"><h2>📗 Buku Iqra\u2019 KPM Jilid 1 dan 2</h2><p class="muted small">Buku Iqra\u2019 KPM jilid 1 dan 2 dalam bentuk buku digital. Belajar membaca huruf hijaiyah sedikit demi sedikit, dan ulang bacaan bersama ibu bapa atau guru. Buku dibuka di tetingkap baharu dan memerlukan sambungan internet.</p><div class="row"><a class="btn gold" href="'+U+'" target="_blank" rel="noopener">📖 Buka Buku Iqra\u2019 KPM 1 &amp; 2</a></div><p class="muted small" style="margin-top:10px">Tip: baca sedikit setiap hari. Sedikit demi sedikit, lama-lama lancar.</p></div>';
+  let o=iqLoad();let setOpen=false;const openG={};const names=()=>Object.keys(o.pupils);
+  if(!o.cur||!o.pupils[o.cur])o.cur=names()[0]||'';
+  const P=()=>o.pupils[o.cur];
+  const readSet=()=>new Set(P()?P().r:[]);
+  const draw=()=>{
+    const nm=names();
+    let h='<div class="card"><h2>📗 Buku Iqra’ KPM Jilid 1 dan 2</h2><p class="muted small">Buku digital Iqra’ KPM jilid 1 dan 2. Buku dibuka di tetingkap baharu dan memerlukan internet. Baca sedikit setiap hari, kemudian tandakan muka surat yang sudah dibaca di bawah.</p><div class="row"><a class="btn gold" href="'+IQ_URL+'1" target="_blank" rel="noopener">📖 Buka Buku Iqra’ KPM 1 &amp; 2</a></div></div>';
+    h+='<div class="card"><h2>✅ Penanda Bacaan Iqra’</h2><p class="muted small">Pilih nama murid, kemudian tekan nombor muka surat yang sudah dibaca. Tekan sekali lagi untuk batalkan. Murid dan ibu bapa boleh melihat perkembangan di sini. Data disimpan dalam peranti ini sahaja dan tidak dihantar kepada sesiapa.</p>';
+    h+='<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">'+(nm.length?'<select id="iqs" aria-label="Pilih murid" style="flex:1;min-width:150px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font:inherit">'+nm.map(n=>'<option value="'+esc(n)+'"'+(n===o.cur?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>':'')+'<input id="iqn" placeholder="Nama murid baharu" maxlength="30" aria-label="Nama murid baharu" style="flex:1;min-width:150px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font:inherit"><button class="btn gold" id="iqa" type="button">+ Tambah</button></div>';
+    if(!nm.length){h+='<p class="muted" style="margin-top:12px">Tambah nama murid dahulu untuk mula menanda bacaan. Boleh tambah lebih daripada seorang murid pada peranti yang sama (contohnya adik-beradik).</p></div>';v.innerHTML=h;wire();return}
+    const rs=readSet(),n=rs.size,pc=Math.round(100*n/IQ_N),last=P().last||0;
+    const sp=P().split||0;
+    h+='<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(o.cur)+'</b><span><b>'+n+'</b> / '+IQ_N+' muka surat ('+pc+'%)</span></div><div class="prog" style="margin-top:6px"><i style="width:'+pc+'%"></i></div>';
+    if(sp>1&&sp<=IQ_N){let a=0,b=0;rs.forEach(x=>{x<sp?a++:b++});h+='<p class="small" style="margin:8px 0 0">Jilid 1 (muka surat 1–'+(sp-1)+'): <b>'+a+'</b> / '+(sp-1)+' &middot; Jilid 2 (muka surat '+sp+'–'+IQ_N+'): <b>'+b+'</b> / '+(IQ_N-sp+1)+'</p>'}
+    h+='<p class="small muted" style="margin:8px 0 0">'+(last?'Muka surat terakhir ditanda: <b>'+last+'</b>'+(P().ts?' ('+new Date(P().ts).toLocaleDateString('ms-MY')+')':''):'Belum ada muka surat ditanda.')+'</p>';
+    h+='<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">'+(last&&last<IQ_N?'<a class="btn gold" href="'+IQ_URL+(last+1)+'" target="_blank" rel="noopener">▶ Sambung di muka surat '+(last+1)+'</a>':'')+'<button class="btn" id="iqc" type="button">📋 Salin ringkasan</button></div></div>';
+    h+='<details id="iqset"'+(setOpen?' open':'')+' style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">⚙️ Tetapan dan tanda cepat</summary><div style="margin-top:8px;display:grid;gap:10px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label for="iqu">Tandakan semua sampai muka surat</label><input id="iqu" type="number" min="1" max="'+IQ_N+'" style="width:90px;padding:8px;border:2px solid var(--line);border-radius:10px;font:inherit"><button class="btn" id="iqut" type="button">Tanda</button></div><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label for="iqsp">Jilid 2 bermula di muka surat (pilihan)</label><input id="iqsp" type="number" min="2" max="'+IQ_N+'" value="'+(sp||'')+'" style="width:90px;padding:8px;border:2px solid var(--line);border-radius:10px;font:inherit"><button class="btn" id="iqspb" type="button">Simpan</button></div><p class="small muted" style="margin:0">Nombor muka surat ialah nombor dalam buku digital (1–'+IQ_N+'), sama seperti yang dipaparkan semasa buku dibuka. Isi permulaan Jilid 2 jika mahu melihat kemajuan setiap jilid.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="iqrs" type="button">Kosongkan tanda murid ini</button><button class="btn" id="iqdl" type="button">Padam murid ini</button></div></div></details>';
+    h+='<div style="margin-top:14px">';
+    for(let g=0;g<IQ_N;g+=20){const e=Math.min(g+20,IQ_N);let c=0;for(let i=g+1;i<=e;i++)if(rs.has(i))c++;
+      if(openG[g]===undefined)openG[g]=!!(last&&last>g&&last<=e||(!last&&g===0));const open=openG[g];
+      h+='<details class="iqg" data-g="'+g+'"'+(open?' open':'')+' style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Muka surat '+(g+1)+'–'+e+' <span class="muted small">('+c+'/'+(e-g)+')</span></summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-top:8px">';
+      for(let i=g+1;i<=e;i++)h+='<button type="button" class="iqp" data-p="'+i+'" aria-pressed="'+(rs.has(i)?'true':'false')+'" aria-label="Muka surat '+i+(rs.has(i)?', sudah dibaca':'')+'" style="padding:10px 0;border-radius:10px;border:2px solid '+(rs.has(i)?'var(--good)':'var(--line)')+';background:'+(rs.has(i)?'var(--goodbg)':'var(--surface)')+';color:var(--ink);font:700 .95rem inherit;cursor:pointer">'+(rs.has(i)?'✓ ':'')+i+'</button>';
+      h+='</div></details>'}
+    h+='</div></div>';
+    v.innerHTML=h;wire();
+  };
+  const touch=()=>{iqSave(o)};
+  const wire=()=>{
+    const add=()=>{const n=($('#iqn').value||'').trim().replace(/\s+/g,' ');if(!n)return;const k=Object.keys(o.pupils).find(x=>x.toLowerCase()===n.toLowerCase());if(!k)o.pupils[n]={r:[],last:0,ts:0};o.cur=k||n;touch();draw()};
+    $('#iqa').onclick=add;$('#iqn').onkeydown=e=>{if(e.key==='Enter')add()};
+    const sel=$('#iqs');if(sel)sel.onchange=e=>{o.cur=e.target.value;touch();draw()};
+    if(!P())return;
+    const st=$('#iqset');if(st)st.addEventListener('toggle',()=>{setOpen=st.open});$$('.iqg',v).forEach(d=>d.addEventListener('toggle',()=>{openG[d.dataset.g]=d.open}));
+    $$('.iqp',v).forEach(b=>b.onclick=()=>{const i=+b.dataset.p,pp=P(),set=new Set(pp.r);if(set.has(i)){set.delete(i)}else{set.add(i);pp.last=i}pp.r=[...set].sort((x,y)=>x-y);if(!set.has(pp.last)){pp.last=pp.r.length?pp.r[pp.r.length-1]:0}pp.ts=Date.now();touch();const y=window.scrollY;draw();window.scrollTo(0,y)});
+    $('#iqut').onclick=()=>{const n=Math.floor(+$('#iqu').value);if(!(n>=1&&n<=IQ_N))return;const pp=P(),set=new Set(pp.r);for(let i=1;i<=n;i++)set.add(i);pp.r=[...set].sort((x,y)=>x-y);pp.last=Math.max(pp.last||0,n);pp.ts=Date.now();touch();draw()};
+    $('#iqspb').onclick=()=>{const n=Math.floor(+$('#iqsp').value);P().split=(n>=2&&n<=IQ_N)?n:0;touch();draw()};
+    $('#iqrs').onclick=()=>{if(confirm('Kosongkan semua tanda bacaan untuk '+o.cur+'?')){const pp=P();pp.r=[];pp.last=0;pp.ts=0;touch();draw()}};
+    $('#iqdl').onclick=()=>{if(confirm('Padam '+o.cur+' dan semua tanda bacaannya daripada peranti ini?')){delete o.pupils[o.cur];o.cur=Object.keys(o.pupils)[0]||'';touch();draw()}};
+    $('#iqc').onclick=()=>{const pp=P(),n=pp.r.length;const t='Bacaan Iqra’ '+o.cur+': '+n+' / '+IQ_N+' muka surat ('+Math.round(100*n/IQ_N)+'%).'+(pp.last?' Muka surat terakhir: '+pp.last+'.':'');const done=()=>alert('Ringkasan disalin:\n'+t);try{navigator.clipboard.writeText(t).then(done,()=>prompt('Salin ringkasan ini:',t))}catch(e){prompt('Salin ringkasan ini:',t)}};
+  };
+  draw();
 }
 function viewAnalisis(yr){
   stopAll();const v=$('#view');yr=yr||S.year||1;
