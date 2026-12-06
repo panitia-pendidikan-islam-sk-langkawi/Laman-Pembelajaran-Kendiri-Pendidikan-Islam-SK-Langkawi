@@ -1473,7 +1473,7 @@ function viewKuiz(){
 function viewGame(){
   stopAll();const v=$('#view');
   v.innerHTML='<div class="card" id="gsel"><h2>Permainan</h2><p class="muted small">Pilih tahun dan bidang, kemudian pilih permainan.</p><div id="pk"></div><div class="games"><button class="gcard" type="button" data-g="mem"><b>Padanan Memori</b><span class="small muted">Buka kad dan temukan pasangan: istilah dengan maksud, atau gambar dengan nama.</span></button><button class="gcard" type="button" data-g="bs"><b>Betul Salah Pantas</b><span class="small muted">45 saat. Tentukan sama ada pernyataan betul atau salah.</span></button><button class="gcard" type="button" data-g="hang"><b>Teka Huruf</b><span class="small muted">Teka perkataan yang hilang dalam ayat. Ada 6 peluang bagi setiap perkataan.</span></button></div><p class="err" id="er"></p></div><div id="gplay" hidden></div>';
-  const pk=picker($('#pk'),{units:false,count:false});
+  const pk=picker($('#pk'),{units:false,count:false,noYear:true});
   $('#gsel').addEventListener('click',e=>{const b=e.target.closest('.gcard');if(!b)return;
     const d=pk.get();if(!d.units.length){$('#er').textContent='Tiada tajuk dipilih.';return}
     $('#gsel').hidden=true;const h=$('#gplay');h.hidden=false;
