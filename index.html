@@ -2178,6 +2178,13 @@ function anRec(q,rec){try{if(!q||!q.sp||!UN[q.sp]||q.t==='kbat'||!rec||rec.first
   const o=anLoad(),r=o[q.sp]||(o[q.sp]=[0,0]);r[1]++;if(rec.ok)r[0]++;localStorage.setItem(AN_KEY,JSON.stringify(o))}catch(e){}}
 /* ===== Iqra' : penanda muka surat (disimpan dalam peranti) ===== */
 const IQ_KEY='iqra_v1',IQ_URL='https://online.anyflip.com/hyuoe/ejyu/mobile/index.html#p=',IQ_N=222;
+/* SENARAI KELAS (pilihan, untuk guru): isi kelas dan nama murid supaya murid/ibu bapa hanya perlu memilih daripada senarai.
+   Contoh: const KELAS={"1 Amanah":["Ahmad Danish","Nur Aisyah"],"1 Bestari":["Muhammad Irfan"]};
+   Jika dibiarkan kosong {}, murid menaip nama dan kelas sendiri. Gunakan nama pendek atau nama manja untuk menjaga privasi. */
+const KELAS={};
+function iqCalc(p){const r=(p&&p.r)||[];const e=(p&&p.q&&p.q.e)||{};const st=new Set();let kh=0;
+  for(let i=1;i<=114;i++){const a=e[i]||[];a.forEach(x=>{if(x>=1&&x<=Q_N)st.add(x)});if(a.length&&a.length>=QS[i-1][3]-QS[i-1][2]+1)kh++}
+  const q=p&&p.q;return{iq:r.length,iqLast:(p&&p.last)||0,qn:st.size,kh:kh,qLast:(q&&q.last&&q.last.s)?q.last:null,ts:Math.max((p&&p.ts)||0,(q&&q.ts)||0)}}
 function iqLoad(){try{const o=JSON.parse(localStorage.getItem(IQ_KEY)||'{}')||{};if(!o.pupils)o.pupils={};return o}catch(e){return{pupils:{}}}}
 function iqSave(o){try{localStorage.setItem(IQ_KEY,JSON.stringify(o))}catch(e){}}
 /* ===== Al-Quran : 114 surah, muka surat Mushaf Madinah (604) : [nama, bil. ayat, muka surat mula, muka surat akhir] ===== */
@@ -2190,7 +2197,20 @@ function viewIqra(){
   if(!o.cur||!o.pupils[o.cur])o.cur=names()[0]||'';
   const P=()=>o.pupils[o.cur];
   const readSet=()=>new Set(P()?P().r:[]);
-  const pbar=nm=>'<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">'+(nm.length?'<select id="iqs" aria-label="Pilih murid" style="flex:1;min-width:150px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font:inherit">'+nm.map(n=>'<option value="'+esc(n)+'"'+(n===o.cur?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>':'')+'<input id="iqn" placeholder="Nama murid baharu" maxlength="30" aria-label="Nama murid baharu" style="flex:1;min-width:150px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font:inherit"><button class="btn gold" id="iqa" type="button">+ Tambah</button></div>';
+  let aCls='',aNm='';
+  const sel2='style="flex:1;min-width:140px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font:inherit"';
+  const pbar=nm=>{const cl=Object.keys(KELAS);let h='';
+    if(nm.length)h+='<div class="row" style="gap:8px;margin-bottom:10px;align-items:center"><label for="iqs"><b>Murid:</b></label><select id="iqs" aria-label="Pilih murid" '+sel2+'>'+nm.map(n=>'<option value="'+esc(n)+'"'+(n===o.cur?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>';
+    h+='<div class="small muted" style="margin-bottom:6px">'+(nm.length?'Tambah murid lain:':'Pilih kelas dan nama murid:')+'</div><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">';
+    if(cl.length){
+      h+='<select id="iqk" aria-label="Pilih kelas" '+sel2+'><option value="">— Pilih kelas —</option>'+cl.map(c=>'<option value="'+esc(c)+'"'+(c===aCls?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select>';
+      const list=(KELAS[aCls]||[]).slice().sort((a,b)=>a.localeCompare(b,'ms'));
+      h+='<select id="iqns" aria-label="Pilih nama murid" '+sel2+'><option value="">— Pilih nama —</option>'+list.map(n=>'<option value="'+esc(n)+'"'+(n===aNm?' selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="__o"'+(aNm==='__o'?' selected':'')+'>✎ Nama lain (taip)</option></select>';
+      if(aNm==='__o')h+='<input id="iqn" placeholder="Taip nama murid" maxlength="30" aria-label="Taip nama murid" '+sel2+'>';
+    }else{
+      h+='<input id="iqn" placeholder="Nama murid" maxlength="30" aria-label="Nama murid" '+sel2+'><input id="iqk" placeholder="Kelas (cth. 2 Amanah)" maxlength="20" aria-label="Kelas" '+sel2+'>';
+    }
+    return h+'<button class="btn gold" id="iqa" type="button">+ Tambah</button></div>'};
   let qS=0,qPg=0;
   const sw=()=>{const m=o.mode==='quran'?'quran':'iqra';return '<div class="row" role="group" aria-label="Pilih jenis bacaan" style="gap:8px;margin-bottom:12px"><button type="button" class="btn'+(m==='iqra'?' gold':'')+'" data-m="iqra" aria-pressed="'+(m==='iqra')+'" style="flex:1">📗 Iqra’</button><button type="button" class="btn'+(m==='quran'?' gold':'')+'" data-m="quran" aria-pressed="'+(m==='quran')+'" style="flex:1">📖 Al-Quran</button></div>'};
   const pq=()=>{const p=P();if(!p.q||typeof p.q!=='object')p.q={e:{},ts:0};if(!p.q.e)p.q.e={};return p.q};
@@ -2268,8 +2288,16 @@ function viewIqra(){
   };
   const wire=()=>{
     $$('[data-m]',v).forEach(b=>b.onclick=()=>{o.mode=b.dataset.m;touch();draw()});
-    const add=()=>{const n=($('#iqn').value||'').trim().replace(/\s+/g,' ');if(!n)return;const k=Object.keys(o.pupils).find(x=>x.toLowerCase()===n.toLowerCase());if(!k)o.pupils[n]={r:[],last:0,ts:0};o.cur=k||n;touch();draw()};
-    $('#iqa').onclick=add;$('#iqn').onkeydown=e=>{if(e.key==='Enter')add()};
+    const add=()=>{const kE=$('#iqk'),nsE=$('#iqns'),nE=$('#iqn');
+      let n,c=kE?(kE.value||'').trim():'';
+      if(nsE&&nsE.value&&nsE.value!=='__o')n=nsE.value;else n=nE?(nE.value||''):'';
+      n=n.trim().replace(/\s+/g,' ');if(!n){if(nsE)alert('Pilih nama murid dahulu.');return}
+      if(nsE&&!c){alert('Pilih kelas dahulu.');return}
+      const key=c?n+' ('+c+')':n;const k=Object.keys(o.pupils).find(x=>x.toLowerCase()===key.toLowerCase());
+      if(!k)o.pupils[key]={r:[],last:0,ts:0,nm:n,cls:c};o.cur=k||key;aNm='';touch();draw()};
+    $('#iqa').onclick=add;if($('#iqn'))$('#iqn').onkeydown=e=>{if(e.key==='Enter')add()};
+    const kS=$('#iqk');if(kS&&kS.tagName==='SELECT')kS.onchange=e=>{aCls=e.target.value;aNm='';draw()};
+    const nS=$('#iqns');if(nS)nS.onchange=e=>{aNm=e.target.value;if(aNm==='__o')draw()};
     const sel=$('#iqs');if(sel)sel.onchange=e=>{o.cur=e.target.value;touch();draw()};
     if(!P())return;
     if(o.mode==='quran'){wireQ();return}
@@ -2293,6 +2321,15 @@ function viewAnalisis(yr){
   const col=p=>p>=80?'#1a9d6c':p>=60?'#e0a100':'#d64545';
   const li=(r,i)=>'<li style="margin:3px 0"><b>'+esc(r.u.t)+'</b> <span class="small muted">('+esc(r.u.b)+', '+r.p+'%)</span></li>';
   let h='<div class="card"><h2>Analisis Saya 📊</h2><p class="muted small">Lihat topik yang kuat dan topik yang perlu diperkukuh. Data dikira daripada latihan dan kuiz yang kamu jawab pada peranti ini.</p><div class="chips" id="anY" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">'+[1,2,3,4,5,6].map(y=>'<button class="btn '+(y===yr?'':'alt')+'" type="button" data-y="'+y+'" style="padding:8px 14px;font-size:15px;min-height:0">Tahun '+y+'</button>').join('')+'</div></div>';
+  {const ip=iqLoad().pupils,ks=Object.keys(ip);
+    h+='<div class="card"><h3 style="margin-top:0">📗 Perkembangan Bacaan (Iqra’ dan Al-Quran)</h3>';
+    if(!ks.length)h+='<p class="small muted" style="margin:0">Belum ada bacaan ditanda pada peranti ini. Buka tab <b>Bacaan</b>, pilih nama murid dan tanda muka surat yang sudah dibaca.</p>';
+    else h+=ks.map(k=>{const c=iqCalc(ip[k]),pi=Math.round(100*c.iq/IQ_N),pq=Math.round(100*c.qn/Q_N);
+      return '<div style="margin:12px 0;padding:10px 12px;border:2px solid var(--line);border-radius:12px"><b>'+esc(k)+'</b>'+(c.ts?' <span class="small muted">· dikemas kini '+new Date(c.ts).toLocaleDateString('ms-MY')+'</span>':'')
+      +'<div class="small" style="margin-top:8px;display:flex;justify-content:space-between;gap:8px"><span>📗 Iqra’</span><span><b>'+c.iq+'</b> / '+IQ_N+' ('+pi+'%)</span></div><div class="prog" style="margin-top:4px"><i style="width:'+pi+'%"></i></div>'
+      +'<div class="small" style="margin-top:8px;display:flex;justify-content:space-between;gap:8px"><span>📖 Al-Quran</span><span><b>'+c.qn+'</b> / '+Q_N+' ('+pq+'%)</span></div><div class="prog" style="margin-top:4px"><i style="width:'+pq+'%"></i></div>'
+      +'<div class="small muted" style="margin-top:6px">Surah selesai: '+c.kh+' / 114'+(c.qLast?' · Terakhir: '+esc(QS[c.qLast.s-1][0])+', muka surat '+c.qLast.p:'')+'</div></div>'}).join('');
+    h+='</div>'}
   if(!tried.length){h+='<div class="card"><b>Belum ada data untuk Tahun '+yr+'.</b><p>Jawab latihan atau kuiz dahulu. Analisis akan muncul di sini.</p></div>'}
   else{
     const pc=Math.round(tc/tn*100);
